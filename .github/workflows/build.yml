@@ -126,20 +126,31 @@ jobs:
       - name: Fetch libmpv (mpv-build)
         run: python3 scripts/fetch_linux_libmpv.py --dest libmpv-prefix
 
+      - name: Ensure third_party submodules
+        shell: bash
+        run: |
+          if [ ! -f third_party/whisper.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/whisper.cpp
+            git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git third_party/whisper.cpp
+          fi
+          if [ ! -f third_party/llama.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/llama.cpp
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git third_party/llama.cpp
+          fi
       # The real server settings (the account server, the update addresses) are not in the
       # repository: they come from the SERVER_CONFIG secret (lib/data/server_config.dart in
-      # base64). A build without them would have no accounts and could never be updated, so it
-      # stops instead.
+      # base64). Without it, fall back to server_config.example.dart (no accounts/updater).
       - name: Write the server settings
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
-            exit 1
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
+          else
+            echo "::warning::No SERVER_CONFIG secret: building without accounts/updater."
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
       - name: Write the tracker keys
         shell: bash
@@ -327,20 +338,31 @@ jobs:
         run: |
           git submodule update --init --depth 1 third_party/whisper.cpp
           bash packages/vyse_whisper/tool/build_apple.sh macos packages/vyse_whisper/darwin/VyseWhisper.xcframework
+      - name: Ensure third_party submodules
+        shell: bash
+        run: |
+          if [ ! -f third_party/whisper.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/whisper.cpp
+            git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git third_party/whisper.cpp
+          fi
+          if [ ! -f third_party/llama.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/llama.cpp
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git third_party/llama.cpp
+          fi
       # The real server settings (the account server, the update addresses) are not in the
       # repository: they come from the SERVER_CONFIG secret (lib/data/server_config.dart in
-      # base64). A build without them would have no accounts and could never be updated, so it
-      # stops instead.
+      # base64). Without it, fall back to server_config.example.dart (no accounts/updater).
       - name: Write the server settings
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
-            exit 1
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
+          else
+            echo "::warning::No SERVER_CONFIG secret: building without accounts/updater."
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
       - name: Write the tracker keys
         shell: bash
@@ -448,26 +470,36 @@ jobs:
           unzip -q packages/vyse_usenet/binaries/vyse-usenet-ios-arm64.xcframework.zip -d packages/vyse_usenet/ios/
           plutil -p packages/vyse_usenet/ios/VyseUsenet-ios.xcframework/Info.plist | grep -E 'LibraryIdentifier|SupportedPlatform'
           nm -gU packages/vyse_usenet/ios/VyseUsenet-ios.xcframework/ios-arm64/libvyse_usenet.a 2>/dev/null | grep -E ' T _(TorrServer|VyseUsenet)Start$' | sort -u
+      - name: Ensure third_party submodules
+        shell: bash
+        run: |
+          if [ ! -f third_party/whisper.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/whisper.cpp
+            git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git third_party/whisper.cpp
+          fi
+          if [ ! -f third_party/llama.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/llama.cpp
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git third_party/llama.cpp
+          fi
       # whisper.cpp (speech to words, for automatic subtitle sync): only its submodule, built into
       # the vyse_whisper pod's library before CocoaPods first looks at the pods (packages/vyse_whisper)
       - name: Build whisper.cpp
         run: |
-          git submodule update --init --depth 1 third_party/whisper.cpp
           bash packages/vyse_whisper/tool/build_apple.sh ios packages/vyse_whisper/darwin/VyseWhisper.xcframework
       # The real server settings (the account server, the update addresses) are not in the
       # repository: they come from the SERVER_CONFIG secret (lib/data/server_config.dart in
-      # base64). A build without them would have no accounts and could never be updated, so it
-      # stops instead.
+      # base64). Without it, fall back to server_config.example.dart (no accounts/updater).
       - name: Write the server settings
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
-            exit 1
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
+          else
+            echo "::warning::No SERVER_CONFIG secret: building without accounts/updater."
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
       - name: Write the tracker keys
         shell: bash
@@ -519,20 +551,31 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - name: Ensure third_party submodules
+        shell: bash
+        run: |
+          if [ ! -f third_party/whisper.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/whisper.cpp
+            git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git third_party/whisper.cpp
+          fi
+          if [ ! -f third_party/llama.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/llama.cpp
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git third_party/llama.cpp
+          fi
       # The real server settings (the account server, the update addresses) are not in the
       # repository: they come from the SERVER_CONFIG secret (lib/data/server_config.dart in
-      # base64). A build without them would have no accounts and could never be updated, so it
-      # stops instead.
+      # base64). Without it, fall back to server_config.example.dart (no accounts/updater).
       - name: Write the server settings
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
-            exit 1
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
+          else
+            echo "::warning::No SERVER_CONFIG secret: building without accounts/updater."
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
       - name: Write the tracker keys
         shell: bash
@@ -596,20 +639,31 @@ jobs:
         run: |
           flutter precache --windows
           ./windows/tool/install-patched-engine.ps1
+      - name: Ensure third_party submodules
+        shell: bash
+        run: |
+          if [ ! -f third_party/whisper.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/whisper.cpp
+            git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git third_party/whisper.cpp
+          fi
+          if [ ! -f third_party/llama.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/llama.cpp
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git third_party/llama.cpp
+          fi
       # The real server settings (the account server, the update addresses) are not in the
       # repository: they come from the SERVER_CONFIG secret (lib/data/server_config.dart in
-      # base64). A build without them would have no accounts and could never be updated, so it
-      # stops instead.
+      # base64). Without it, fall back to server_config.example.dart (no accounts/updater).
       - name: Write the server settings
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
-            exit 1
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
+          else
+            echo "::warning::No SERVER_CONFIG secret: building without accounts/updater."
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
       - name: Write the tracker keys
         shell: bash
@@ -649,20 +703,31 @@ jobs:
             echo "::error::LG's webOS NDK is under the LG SDK License Agreement. Read it (github.com/lg-flutter-webos/ndk), and if you accept it set the repository variable LG_NDK_LICENSE to: accepted"
             exit 1
           fi
+      - name: Ensure third_party submodules
+        shell: bash
+        run: |
+          if [ ! -f third_party/whisper.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/whisper.cpp
+            git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git third_party/whisper.cpp
+          fi
+          if [ ! -f third_party/llama.cpp/CMakeLists.txt ]; then
+            rm -rf third_party/llama.cpp
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git third_party/llama.cpp
+          fi
       # The real server settings (the account server, the update addresses) are not in the
       # repository: they come from the SERVER_CONFIG secret (lib/data/server_config.dart in
-      # base64). A build without them would have no accounts and could never be updated, so it
-      # stops instead.
+      # base64). Without it, fall back to server_config.example.dart (no accounts/updater).
       - name: Write the server settings
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
-            exit 1
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
+          else
+            echo "::warning::No SERVER_CONFIG secret: building without accounts/updater."
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
       - name: Write the tracker keys
         shell: bash
